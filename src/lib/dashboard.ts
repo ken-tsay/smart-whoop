@@ -82,7 +82,10 @@ export async function getDashboard(): Promise<DashboardPayload> {
   const [connected, profile, lastSync, cycles, sleeps, workouts] = await Promise.all([
     hasStoredTokens(),
     prisma.profile.findUnique({ where: { id: 1 } }),
-    prisma.syncLog.findFirst({ orderBy: { startedAt: "desc" } }),
+    prisma.syncLog.findFirst({
+      where: { source: { in: ["api", "csv"] } },
+      orderBy: { startedAt: "desc" },
+    }),
     prisma.cycle.findMany({ orderBy: { start: "asc" } }),
     prisma.sleep.findMany({ where: { nap: false }, orderBy: { start: "asc" } }),
     prisma.workout.findMany({ orderBy: { start: "asc" } }),

@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { DashboardPayload } from "@/lib/dashboard";
+import type { StressPayload } from "@/lib/stress";
+import { StressDrivers } from "./StressDrivers";
 import { TrendChart } from "./TrendChart";
 
 type RangeKey = "7" | "30" | "90";
+type ViewKey = "recovery" | "stress";
 
 function formatNumber(value: number | null | undefined, digits = 0): string {
   if (value == null || Number.isNaN(value)) return "—";
@@ -35,15 +38,22 @@ function deltaLabel(value: number | null, baseline: number | null, digits = 0, i
 
 export function Dashboard() {
   const [data, setData] = useState<DashboardPayload | null>(null);
+  const [stress, setStress] = useState<StressPayload | null>(null);
   const [range, setRange] = useState<RangeKey>("30");
+  const [view, setView] = useState<ViewKey>("recovery");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
-    const response = await fetch("/api/dashboard", { cache: "no-store" });
-    const payload = (await response.json()) as DashboardPayload;
+    const [dashboardResponse, stressResponse] = await Promise.all([
+      fetch("/api/dashboard", { cache: "no-store" }),
+      fetch("/api/stress", { cache: "no-store" }),
+    ]);
+    const payload = (await dashboardResponse.json()) as DashboardPayload;
+    const stressPayload = (await stressResponse.json()) as StressPayload;
     setData(payload);
+    setStress(stressPayload);
   }
 
   useEffect(() => {
@@ -51,6 +61,8 @@ export function Dashboard() {
     const authError = params.get("authError");
     if (authError) setError(authError);
     if (params.get("connected") === "1") setNotice("WHOOP connected and synced.");
+    if (params.get("calendarConnected") === "1") setNotice("Google Calendar connected and synced.");
+    if (params.get("view") === "stress") setView("stress");
     void load();
   }, []);
 
@@ -71,6 +83,24 @@ export function Dashboard() {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sync failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function syncCalendar() {
+    setBusy("calendar");
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/calendar/sync", { method: "POST" });
+      const payload = (await response.json()) as { error?: string; summary?: { events: number } };
+      if (!response.ok) throw new Error(payload.error || "Calendar sync failed");
+      setNotice(`Synced ${payload.summary?.events ?? 0} calendar events.`);
+      setView("stress");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Calendar sync failed");
     } finally {
       setBusy(null);
     }
@@ -105,9 +135,13 @@ export function Dashboard() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs tracking-[0.24em] text-[var(--accent)] uppercase">Smart Whoop</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Recovery dashboard</h1>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+            {view === "stress" ? "Top Stress Drivers" : "Recovery dashboard"}
+          </h1>
           <p className="mt-2 max-w-xl text-sm text-[var(--muted)]">
-            Today&apos;s recovery, sleep, and strain, plus personal baselines from your WHOOP history.
+            {view === "stress"
+              ? "Calendar meeting types and schedule density compared with WHOOP strain, sleep, HRV, and Recovery."
+              : "Today's recovery, sleep, and strain, plus personal baselines from your WHOOP history."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -117,6 +151,12 @@ export function Dashboard() {
           >
             Connect WHOOP
           </a>
+          <a
+            href="/api/auth/google"
+            className="rounded-full border border-[var(--line)] px-4 py-2 text-sm font-medium"
+          >
+            Connect Calendar
+          </a>
           <button
             type="button"
             onClick={() => void syncNow()}
@@ -124,6 +164,14 @@ export function Dashboard() {
             className="rounded-full border border-[var(--line)] px-4 py-2 text-sm font-medium disabled:opacity-50"
           >
             {busy === "sync" ? "Syncing…" : "Sync Now"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void syncCalendar()}
+            disabled={busy !== null}
+            className="rounded-full border border-[var(--line)] px-4 py-2 text-sm font-medium disabled:opacity-50"
+          >
+            {busy === "calendar" ? "Syncing calendar…" : "Sync Calendar"}
           </button>
           <label className="cursor-pointer rounded-full border border-[var(--line)] px-4 py-2 text-sm font-medium">
             {busy === "import" ? "Importing…" : "Import ZIP"}
@@ -142,14 +190,43 @@ export function Dashboard() {
         </div>
       </header>
 
+      <div className="flex rounded-full border border-[var(--line)] p-1 self-start">
+        {(
+          [
+            ["recovery", "Recovery"],
+            ["stress", "Top Stress Drivers"],
+          ] as [ViewKey, string][]
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setView(key)}
+            className={`rounded-full px-3 py-1 text-sm ${
+              view === key ? "bg-[var(--accent)] text-[#06281e]" : "text-[var(--muted)]"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {data && !data.credentialsConfigured ? (
         <p className="card border-[var(--warn)]/40 px-4 py-3 text-sm text-[var(--warn)]">
           {data.credentialsMessage}
         </p>
       ) : null}
+      {stress && !stress.googleCredentialsConfigured ? (
+        <p className="card border-[var(--warn)]/40 px-4 py-3 text-sm text-[var(--warn)]">
+          {stress.googleCredentialsMessage}
+        </p>
+      ) : null}
       {error ? <p className="card border-[var(--bad)]/40 px-4 py-3 text-sm text-[var(--bad)]">{error}</p> : null}
       {notice ? <p className="card px-4 py-3 text-sm text-[var(--accent)]">{notice}</p> : null}
 
+      {view === "stress" ? <StressDrivers data={stress} /> : null}
+
+      {view === "recovery" ? (
+      <>
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <article className="card p-4">
           <p className="text-xs tracking-wide text-[var(--muted)] uppercase">
@@ -241,6 +318,10 @@ export function Dashboard() {
               <dd>{data?.connected ? "Connected" : "Not connected"}</dd>
             </div>
             <div className="flex justify-between gap-3">
+              <dt className="text-[var(--muted)]">Google Calendar</dt>
+              <dd>{stress?.calendarConnected ? "Connected" : "Not connected"}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
               <dt className="text-[var(--muted)]">Profile</dt>
               <dd>{data?.profileName ?? "—"}</dd>
             </div>
@@ -255,7 +336,8 @@ export function Dashboard() {
           </dl>
           <p className="mt-4 text-xs leading-5 text-[var(--muted)]">
             Import a WHOOP Data Export ZIP to load history before OAuth is connected. Sync Now pulls
-            API v2 cycles, recoveries, sleeps, and workouts after login.
+            API v2 cycles, recoveries, sleeps, and workouts after login. Connect Calendar uses
+            read-only Google access and stores tokens encrypted.
           </p>
         </article>
       </section>
@@ -316,6 +398,8 @@ export function Dashboard() {
           />
         </div>
       </section>
+      </>
+      ) : null}
     </main>
   );
 }
