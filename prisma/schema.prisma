@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model AppConfig {
+  key   String @id
+  value String
+}
+
+model WhoopToken {
+  id                    Int      @id @default(1)
+  encryptedAccessToken  String
+  encryptedRefreshToken String
+  expiresAt             DateTime
+  scope                 String
+  tokenType             String   @default("bearer")
+  updatedAt             DateTime @updatedAt
+}
+
+model Profile {
+  id           Int     @id @default(1)
+  whoopUserId  Int?
+  email        String?
+  firstName    String?
+  lastName     String?
+  heightMeter  Float?
+  weightKg     Float?
+  maxHeartRate Int?
+}
+
+model Cycle {
+  id               String    @id
+  source           String
+  start            DateTime  @unique
+  end              DateTime?
+  timezoneOffset   String?
+  scoreState       String?
+  strain           Float?
+  kilojoule        Float?
+  averageHeartRate Int?
+  maxHeartRate     Int?
+  recoveryScore    Float?
+  restingHeartRate Float?
+  hrvRmssdMilli    Float?
+  spo2Percentage   Float?
+  skinTempCelsius  Float?
+  sleepPerformance Float?
+  sleepNeedMin     Float?
+  sleepDebtMin     Float?
+  respiratoryRate  Float?
+  asleepMin        Float?
+  inBedMin         Float?
+  lightMin         Float?
+  deepMin          Float?
+  remMin           Float?
+  awakeMin         Float?
+  sleepEfficiency  Float?
+  sleepConsistency Float?
+  energyKcal       Float?
+  updatedAt        DateTime  @updatedAt
+}
+
+model Sleep {
+  id               String    @id
+  source           String
+  cycleId          String?
+  cycleStart       DateTime?
+  start            DateTime
+  end              DateTime?
+  timezoneOffset   String?
+  nap              Boolean   @default(false)
+  scoreState       String?
+  performance      Float?
+  needMin          Float?
+  debtMin          Float?
+  respiratoryRate  Float?
+  asleepMin        Float?
+  inBedMin         Float?
+  lightMin         Float?
+  deepMin          Float?
+  remMin           Float?
+  awakeMin         Float?
+  efficiency       Float?
+  consistency      Float?
+  updatedAt        DateTime  @updatedAt
+
+  @@index([start])
+  @@index([cycleStart])
+}
+
+model Workout {
+  id               String    @id
+  source           String
+  cycleStart       DateTime?
+  start            DateTime
+  end              DateTime?
+  timezoneOffset   String?
+  sportName        String?
+  durationMin      Float?
+  strain           Float?
+  energyKcal       Float?
+  averageHeartRate Int?
+  maxHeartRate     Int?
+  updatedAt        DateTime  @updatedAt
+
+  @@index([start])
+  @@index([cycleStart])
+}
+
+model SyncLog {
+  id         Int       @id @default(autoincrement())
+  source     String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  status     String
+  message    String?
+}
