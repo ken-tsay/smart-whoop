@@ -22,6 +22,40 @@ model WhoopToken {
   updatedAt             DateTime @updatedAt
 }
 
+model GoogleToken {
+  id                    Int      @id @default(1)
+  encryptedAccessToken  String
+  encryptedRefreshToken String
+  expiresAt             DateTime
+  scope                 String
+  tokenType             String   @default("Bearer")
+  calendarId            String   @default("primary")
+  timezone              String?
+  updatedAt             DateTime @updatedAt
+}
+
+model CalendarEvent {
+  id            String    @id
+  calendarId    String    @default("primary")
+  summary       String?
+  description   String?
+  location      String?
+  start         DateTime
+  end           DateTime?
+  allDay        Boolean   @default(false)
+  timezone      String?
+  status        String?
+  htmlLink      String?
+  hangoutLink   String?
+  attendeeCount Int       @default(0)
+  selfResponse  String?
+  eventType     String
+  tags          String
+  updatedAt     DateTime  @updatedAt
+
+  @@index([start])
+}
+
 model Profile {
   id           Int     @id @default(1)
   whoopUserId  Int?
