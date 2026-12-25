@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Smart Whoop",
-  description: "Personal WHOOP recovery dashboard and Google Calendar stress analyzer",
+  description: "Personal WHOOP recovery dashboard, Google Calendar stress analyzer, and daily coaching card",
 };
 
 export default function RootLayout({

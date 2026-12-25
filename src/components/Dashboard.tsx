@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { CoachingPayload } from "@/lib/coaching";
 import type { DashboardPayload } from "@/lib/dashboard";
 import type { StressPayload } from "@/lib/stress";
+import { CoachingCard } from "./CoachingCard";
 import { StressDrivers } from "./StressDrivers";
 import { TrendChart } from "./TrendChart";
 
@@ -39,6 +41,7 @@ function deltaLabel(value: number | null, baseline: number | null, digits = 0, i
 export function Dashboard() {
   const [data, setData] = useState<DashboardPayload | null>(null);
   const [stress, setStress] = useState<StressPayload | null>(null);
+  const [coaching, setCoaching] = useState<CoachingPayload | null>(null);
   const [range, setRange] = useState<RangeKey>("30");
   const [view, setView] = useState<ViewKey>("recovery");
   const [busy, setBusy] = useState<string | null>(null);
@@ -46,14 +49,17 @@ export function Dashboard() {
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
-    const [dashboardResponse, stressResponse] = await Promise.all([
+    const [dashboardResponse, stressResponse, coachingResponse] = await Promise.all([
       fetch("/api/dashboard", { cache: "no-store" }),
       fetch("/api/stress", { cache: "no-store" }),
+      fetch("/api/coaching", { cache: "no-store" }),
     ]);
     const payload = (await dashboardResponse.json()) as DashboardPayload;
     const stressPayload = (await stressResponse.json()) as StressPayload;
+    const coachingPayload = (await coachingResponse.json()) as CoachingPayload;
     setData(payload);
     setStress(stressPayload);
+    setCoaching(coachingPayload);
   }
 
   useEffect(() => {
@@ -141,7 +147,7 @@ export function Dashboard() {
           <p className="mt-2 max-w-xl text-sm text-[var(--muted)]">
             {view === "stress"
               ? "Calendar meeting types and schedule density compared with WHOOP strain, sleep, HRV, and Recovery."
-              : "Today's recovery, sleep, and strain, plus personal baselines from your WHOOP history."}
+              : "Today's coaching, recovery, sleep, and strain, plus personal baselines from your WHOOP history."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -227,6 +233,7 @@ export function Dashboard() {
 
       {view === "recovery" ? (
       <>
+      <CoachingCard data={coaching} />
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <article className="card p-4">
           <p className="text-xs tracking-wide text-[var(--muted)] uppercase">

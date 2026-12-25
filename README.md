@@ -1,6 +1,6 @@
 # Smart Whoop
 
-Personal WHOOP analytics dashboard. Slice 1 loads recovery, sleep, and strain from the WHOOP API v2 or from an official Data Export ZIP. Slice 2 adds a read-only Google Calendar stress analyzer.
+Personal WHOOP analytics dashboard. Slice 1 loads recovery, sleep, and strain from the WHOOP API v2 or from an official Data Export ZIP. Slice 2 adds a read-only Google Calendar stress analyzer. Slice 3 adds a daily coaching card.
 
 ## Setup
 
@@ -33,6 +33,6 @@ Open [http://localhost:3000](http://localhost:3000).
 
 The **Top Stress Drivers** view ranks which meeting types and schedule patterns most often precede a next-morning HRV drop or poor sleep. Each calendar day is compared with official WHOOP fields only: non-workout Day Strain (Day Strain minus logged workouts), that night's sleep quality, and next-morning HRV and Recovery.
 
-If WHOOP or Google credentials are missing, the matching connect path fails with a clear error. CSV import still works.
+The **daily coaching card** uses the last 14 days of stored WHOOP data plus today's calendar. It sets a bedtime target from sleep need, sleep debt, and the consistency trend, then recommends a strain zone and a workout (high intensity, Zone 2, or active recovery) from Recovery and today's meeting hours, back-to-back blocks, and late meetings. If WHOOP or calendar data is missing, the card names what is missing and does not invent advice.
 
-The Slice 3 coaching card is a later slice.
+If WHOOP or Google credentials are missing, the matching connect path fails with a clear error. CSV import still works. Calendar events already stored in the local database are enough for coaching and Top Stress Drivers.
